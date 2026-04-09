@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4CAF50">
+    <meta name="description" content="简洁的体重记录工具，支持趋势图和每周统计">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="体重记录">
+    <title>体重记录 - 简洁的健康追踪工具</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #388E3C;
+            --primary-light: #C8E6C9;
+            --accent: #FF9800;
+            --danger: #f44336;
+            --bg: #f5f5f5;
+            --card: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            margin: -16px -16px 20px -16px;
+            border-radius: 0 0 20px 20px;
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        /* 输入表单 */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .input-field {
+            flex: 1;
+        }
+
+        .input-field label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+
+        .input-field input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .input-field input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* 单位切换 */
+        .unit-toggle {
+            display: inline-flex;
+            background: var(--bg);
+            border-radius: 20px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .unit-toggle button {
+            padding: 6px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 18px;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            letter-spacing: 1px;
+        }
+
+        .unit-toggle button.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.35);
+        }
+
+        .unit-toggle button:not(.active):hover {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        /* BMI显示 */
+        .bmi-display {
+            text-align: center;
+            padding: 16px;
+            background: var(--bg);
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+
+        .bmi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .bmi-category {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .bmi-category.underweight { color: #2196F3; }
+        .bmi-category.normal { color: #4CAF50; }
+        .bmi-category.overweight { color: #FF9800; }
+        .bmi-category.obese { color: #f44336; }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-item {
+            background: var(--bg);
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .stat-change.up { color: var(--danger); }
+        .stat-change.down { color: var(--primary); }
+
+        /* 图表 */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 16px;
+        }
+
+        /* 历史记录 */
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .history-weight {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .history-actions button {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .history-actions button:hover {
+            opacity: 0.8;
+        }
+
+        .btn-edit {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        .btn-delete {
+            background: #ffebee;
+            color: var(--danger);
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .nav-btn {
+            flex: 1;
+            max-width: 120px;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .nav-btn.active {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+        }
+
+        .nav-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Tab内容 */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* 周统计 */
+        .week-stats {
+            margin-top: 16px;
+        }
+
+        .week-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .week-label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .week-avg {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* 文件输入隐藏 */
+        .file-input {
+            display: none;
+        }
+
+        /* 响应式 */
+        @media (min-width: 768px) {
+            .container {
+                padding: 24px;
+                padding-bottom: 24px;
+            }
+
+            header {
+                margin: -24px -24px 24px -24px;
+            }
+
+            .bottom-nav {
+                position: static;
+                box-shadow: none;
+                background: transparent;
+                justify-content: center;
+                margin-top: 20px;
+            }
+
+            .nav-btn {
+                background: var(--card);
+                box-shadow: var(--shadow);
+            }
+        }
+
+        /* 深色模式支持 */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #121212;
+                --card: #1e1e1e;
+                --text: #ffffff;
+                --text-light: #aaaaaa;
+                --border: #333333;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚖ 体重记录</h1>
+            <p>记录每一天，见证健康变化</p>
+        </header>
+
+        <!-- 记录Tab -->
+        <div id="tab-record" class="tab-content active">
+            <div class="card">
+                <div class="card-title">记录体重</div>
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                    <div class="unit-toggle">
+                        <button data-unit="kg" class="active" onclick="setUnit('kg')">公斤</button>
+                        <button data-unit="jin" onclick="setUnit('jin')">斤</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <div class="input-field">
+                        <label>日期</label>
+                        <input type="date" id="input-date">
+                    </div>
+                    <div class="input-field">
+                        <label>体重 (<span id="unit-label">kg</span>)</label>
+                        <input type="number" id="input-weight" step="0.1" placeholder="例如: 65.5" inputmode="decimal">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveWeight()">
+                    保存记录
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">数据概览</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-current">--</div>
+                        <div class="stat-label">当前体重</div>
+                        <div class="stat-change" id="stat-change"></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-week-avg">--</div>
+                        <div class="stat-label">本周平均</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-min">--</div>
+                        <div class="stat-label">最低体重</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-max">--</div>
+                        <div class="stat-label">最高体重</div>
+                    </div>
+                </div>
+                <div class="bmi-display" id="bmi-display" style="display: none;">
+                    <div class="bmi-value" id="bmi-value">--</div>
+                    <div class="bmi-category" id="bmi-category">--</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">体重趋势</div>
+                <div class="chart-container">
+                    <canvas id="weightChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史Tab -->
+        <div id="tab-history" class="tab-content">
+            <div class="card">
+                <div class="card-title">历史记录</div>
+                <div class="history-list" id="history-list">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 统计Tab -->
+        <div id="tab-stats" class="tab-content">
+            <div class="card">
+                <div class="card-title">每周统计</div>
+                <div class="week-stats" id="week-stats">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置Tab -->
+        <div id="tab-settings" class="tab-content">
+            <div class="card">
+                <div class="card-title">个人设置</div>
+                <div class="input-group">
+                    <div class="input-field">
+                        <label>身高 (cm)</label>
+                        <input type="number" id="user-height" step="0.1" placeholder="例如: 170" inputmode="decimal">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveHeight()">
+                    保存身高
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">数据管理</div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <button class="btn btn-secondary btn-block" onclick="exportData()">
+                        📤 导出数据 (JSON)
+                    </button>
+                    <button class="btn btn-secondary btn-block" onclick="document.getElementById('import-file').click()">
+                        📥 导入数据
+                    </button>
+                    <input type="file" id="import-file" class="file-input" accept=".json" onchange="importData(event)">
+                    <button class="btn btn-secondary btn-block" onclick="exportCSV()">
+                        📊 导出CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">目标设置</div>
+                <div class="input-group">
+                    <div class="input-field">
+                        <label>目标体重 (<span id="target-unit-label">公斤</span>)</label>
+                        <input type="number" id="target-weight" step="0.1" placeholder="例如: 60" inputmode="decimal">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveTarget()">
+                    保存目标
+                </button>
+                <div id="target-progress" style="margin-top: 16px; display: none;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span>距离目标</span>
+                        <span id="target-diff"></span>
+                    </div>
+                    <div style="background: var(--border); border-radius: 10px; height: 10px; overflow: hidden;">
+                        <div id="target-bar" style="background: var(--primary); height: 100%; transition: width 0.3s;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">关于</div>
+                <p style="color: var(--text-light); font-size: 14px;">
+                    体重记录 v1.1<br>
+                    数据存储在本地浏览器中，清除浏览器数据会导致记录丢失，请定期导出备份。<br><br>
+                    💡 提示：可以将此应用添加到主屏幕，像原生APP一样使用。
+                </p>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-tab="record">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                记录
+            </button>
+            <button class="nav-btn" data-tab="history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                历史
+            </button>
+            <button class="nav-btn" data-tab="stats">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                统计
+            </button>
+            <button class="nav-btn" data-tab="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                设置
+            </button>
+        </nav>
+    </div>
+
+    <!-- 编辑模态框 -->
+    <div class="modal" id="edit-modal">
+        <div class="modal-content">
+            <div class="modal-title">编辑记录</div>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>日期</label>
+                    <input type="date" id="edit-date">
+                </div>
+                <div class="input-field">
+                    <label>体重 (<span id="edit-unit-label">kg</span>)</label>
+                    <input type="number" id="edit-weight" step="0.1" inputmode="decimal">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeEditModal()">取消</button>
+                <button class="btn btn-primary" onclick="updateWeight()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal" id="delete-modal">
+        <div class="modal-content">
+            <div class="modal-title">确认删除</div>
+            <p style="color: var(--text-light);">确定要删除这条记录吗？此操作无法撤销。</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">取消</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+    <script>
+        // ==================== 数据存储 ====================
+        const STORAGE_KEY = 'weight_records';
+        const TARGET_KEY = 'target_weight';
+        const HEIGHT_KEY = 'user_height';
+        const UNIT_KEY = 'weight_unit';
+
+        let currentUnit = localStorage.getItem(UNIT_KEY) || 'kg';
+
+        function getRecords() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveRecords(records) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        function getTarget() {
+            return parseFloat(localStorage.getItem(TARGET_KEY)) || null;
+        }
+
+        function saveTargetWeight(target) {
+            localStorage.setItem(TARGET_KEY, target.toString());
+        }
+
+        function getHeight() {
+            return parseFloat(localStorage.getItem(HEIGHT_KEY)) || null;
+        }
+
+        function saveHeightData(height) {
+            localStorage.setItem(HEIGHT_KEY, height.toString());
+        }
+
+        // ==================== 单位切换 ====================
+        function setUnit(unit) {
+            currentUnit = unit;
+            localStorage.setItem(UNIT_KEY, unit);
+
+            // 更新切换按钮样式
+            document.querySelectorAll('.unit-toggle button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.unit === unit);
+            });
+
+            // 更新标签
+            document.getElementById('unit-label').textContent = unit === 'kg' ? '公斤' : '斤';
+            document.getElementById('edit-unit-label').textContent = unit === 'kg' ? '公斤' : '斤';
+            document.getElementById('target-unit-label').textContent = unit === 'kg' ? '公斤' : '斤';
+
+            // 更新placeholder
+            document.getElementById('input-weight').placeholder = unit === 'kg' ? '例如: 65.5' : '例如: 131';
+
+            // 刷新显示
+            refreshAll();
+        }
+
+        function toDisplayWeight(kgWeight) {
+            if (currentUnit === 'jin') {
+                return (kgWeight * 2).toFixed(1);
+            }
+            return kgWeight.toFixed(1);
+        }
+
+        function toKgWeight(inputWeight) {
+            if (currentUnit === 'jin') {
+                return inputWeight / 2;
+            }
+            return inputWeight;
+        }
+
+        function getUnitSuffix() {
+            return currentUnit === 'kg' ? '公斤' : '斤';
+        }
+
+        // ==================== BMI计算 ====================
+        function calculateBMI(weightKg, heightCm) {
+            if (!heightCm || heightCm <= 0) return null;
+            const heightM = heightCm / 100;
+            return weightKg / (heightM * heightM);
+        }
+
+        function getBMICategory(bmi) {
+            if (bmi < 18.5) return { text: '偏瘦', cls: 'underweight' };
+            if (bmi < 24) return { text: '正常', cls: 'normal' };
+            if (bmi < 28) return { text: '偏胖', cls: 'overweight' };
+            return { text: '肥胖', cls: 'obese' };
+        }
+
+        function updateBMIDisplay(currentWeightKg) {
+            const height = getHeight();
+            const bmiDisplay = document.getElementById('bmi-display');
+            const bmiValueEl = document.getElementById('bmi-value');
+            const bmiCategoryEl = document.getElementById('bmi-category');
+
+            if (!height || !currentWeightKg) {
+                bmiDisplay.style.display = 'none';
+                return;
+            }
+
+            const bmi = calculateBMI(currentWeightKg, height);
+            if (!bmi) {
+                bmiDisplay.style.display = 'none';
+                return;
+            }
+
+            const category = getBMICategory(bmi);
+            bmiDisplay.style.display = 'block';
+            bmiValueEl.textContent = bmi.toFixed(1);
+            bmiCategoryEl.textContent = category.text;
+            bmiCategoryEl.className = 'bmi-category ' + category.cls;
+        }
+
+        // ==================== 体重操作 ====================
+        function saveWeight() {
+            const dateInput = document.getElementById('input-date');
+            const weightInput = document.getElementById('input-weight');
+            
+            const date = dateInput.value;
+            const inputWeight = parseFloat(weightInput.value);
+
+            if (!date) {
+                showToast('请选择日期');
+                return;
+            }
+
+            if (!inputWeight || inputWeight <= 0 || inputWeight > 1000) {
+                showToast('请输入有效的体重');
+                return;
+            }
+
+            // 转换为kg存储
+            const weight = toKgWeight(inputWeight);
+
+            const records = getRecords();
+            const existingIndex = records.findIndex(r => r.date === date);
+            
+            if (existingIndex >= 0) {
+                records[existingIndex].weight = weight;
+                showToast('已更新记录');
+            } else {
+                records.push({ date, weight });
+                showToast('记录成功');
+            }
+
+            records.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveRecords(records);
+            
+            weightInput.value = '';
+            refreshAll();
+        }
+
+        let editingDate = null;
+        let deletingDate = null;
+
+        function openEditModal(date) {
+            const records = getRecords();
+            const record = records.find(r => r.date === date);
+            if (!record) return;
+
+            editingDate = date;
+            document.getElementById('edit-date').value = date;
+            // 显示时转换为当前单位
+            document.getElementById('edit-weight').value = toDisplayWeight(record.weight);
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+            editingDate = null;
+        }
+
+        function updateWeight() {
+            const newDate = document.getElementById('edit-date').value;
+            const inputWeight = parseFloat(document.getElementById('edit-weight').value);
+
+            if (!newDate || !inputWeight) {
+                showToast('请填写完整信息');
+                return;
+            }
+
+            // 转换为kg存储
+            const newWeight = toKgWeight(inputWeight);
+
+            const records = getRecords();
+            const index = records.findIndex(r => r.date === editingDate);
+            
+            if (index >= 0) {
+                // 如果日期改变了，检查是否与新日期冲突
+                if (newDate !== editingDate) {
+                    const conflictIndex = records.findIndex(r => r.date === newDate);
+                    if (conflictIndex >= 0) {
+                        records[conflictIndex].weight = newWeight;
+                        records.splice(index, 1);
+                    } else {
+                        records[index] = { date: newDate, weight: newWeight };
+                    }
+                } else {
+                    records[index].weight = newWeight;
+                }
+                
+                records.sort((a, b) => new Date(a.date) - new Date(b.date));
+                saveRecords(records);
+                showToast('更新成功');
+            }
+
+            closeEditModal();
+            refreshAll();
+        }
+
+        function openDeleteModal(date) {
+            deletingDate = date;
+            document.getElementById('delete-modal').classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.remove('active');
+            deletingDate = null;
+        }
+
+        function confirmDelete() {
+            if (!deletingDate) return;
+
+            const records = getRecords();
+            const newRecords = records.filter(r => r.date !== deletingDate);
+            saveRecords(newRecords);
+            
+            showToast('已删除');
+            closeDeleteModal();
+            refreshAll();
+        }
+
+        // ==================== 统计计算 ====================
+        function calculateStats(records) {
+            if (records.length === 0) {
+                return { current: null, weekAvg: null, min: null, max: null, change: null };
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const current = sorted[0].weight;
+
+            // 计算本周平均
+            const today = new Date();
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay());
+            weekStart.setHours(0, 0, 0, 0);
+
+            const weekRecords = records.filter(r => new Date(r.date) >= weekStart);
+            const weekAvg = weekRecords.length > 0 
+                ? (weekRecords.reduce((sum, r) => sum + r.weight, 0) / weekRecords.length).toFixed(1)
+                : null;
+
+            // 计算变化
+            let change = null;
+            if (sorted.length >= 2) {
+                change = (sorted[0].weight - sorted[1].weight).toFixed(1);
+            }
+
+            const weights = records.map(r => r.weight);
+            return {
+                current: current.toFixed(1),
+                weekAvg,
+                min: Math.min(...weights).toFixed(1),
+                max: Math.max(...weights).toFixed(1),
+                change
+            };
+        }
+
+        function calculateWeeklyStats(records) {
+            if (records.length === 0) return [];
+
+            const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const weeks = {};
+
+            sorted.forEach(record => {
+                const date = new Date(record.date);
+                const year = date.getFullYear();
+                const weekNum = getWeekNumber(date);
+                const key = `${year}-W${weekNum.toString().padStart(2, '0')}`;
+                
+                if (!weeks[key]) {
+                    weeks[key] = [];
+                }
+                weeks[key].push(record.weight);
+            });
+
+            return Object.entries(weeks).map(([key, weights]) => ({
+                week: key,
+                avg: (weights.reduce((a, b) => a + b, 0) / weights.length).toFixed(1),
+                count: weights.length,
+                min: Math.min(...weights).toFixed(1),
+                max: Math.max(...weights).toFixed(1)
+            }));
+        }
+
+        function getWeekNumber(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        // ==================== UI渲染 ====================
+        let chart = null;
+
+        function renderChart(records) {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+
+            if (records.length === 0) {
+                ctx.font = '14px sans-serif';
+                ctx.fillStyle = '#999';
+                ctx.textAlign = 'center';
+                ctx.fillText('暂无数据', ctx.canvas.width / 2, ctx.canvas.height / 2);
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const target = getTarget();
+            const suffix = getUnitSuffix();
+
+            const datasets = [{
+                label: `体重 (${suffix})`,
+                data: sorted.map(r => ({ x: r.date, y: parseFloat(toDisplayWeight(r.weight)) })),
+                borderColor: '#4CAF50',
+                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }];
+
+            if (target) {
+                datasets.push({
+                    label: `目标 (${suffix})`,
+                    data: sorted.map(r => ({ x: r.date, y: parseFloat(toDisplayWeight(target)) })),
+                    borderColor: '#FF9800',
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'day',
+                                displayFormats: { day: 'MM/dd' }
+                            },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: target ? true : false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.parsed.y} ${suffix}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderHistory(records) {
+            const container = document.getElementById('history-list');
+            
+            if (records.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <p>暂无记录</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const suffix = getUnitSuffix();
+            container.innerHTML = sorted.map(record => `
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">${formatDate(record.date)}</div>
+                        <div class="history-weight">${toDisplayWeight(record.weight)} ${suffix}</div>
+                    </div>
+                    <div class="history-actions">
+                        <button class="btn-edit" onclick="openEditModal('${record.date}')">编辑</button>
+                        <button class="btn-delete" onclick="openDeleteModal('${record.date}')">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderWeekStats(weeklyStats) {
+            const container = document.getElementById('week-stats');
+            
+            if (weeklyStats.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        <p>暂无统计数据</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const suffix = getUnitSuffix();
+            container.innerHTML = weeklyStats.map(stat => `
+                <div class="week-row">
+                    <div>
+                        <div class="week-label">${stat.week} (${stat.count}次记录)</div>
+                        <div style="font-size: 12px; color: var(--text-light);">
+                            范围: ${toDisplayWeight(parseFloat(stat.min))} - ${toDisplayWeight(parseFloat(stat.max))} ${suffix}
+                        </div>
+                    </div>
+                    <div class="week-avg">${toDisplayWeight(parseFloat(stat.avg))} ${suffix}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateStatsDisplay(stats) {
+            const suffix = getUnitSuffix();
+            document.getElementById('stat-current').textContent = stats.current ? toDisplayWeight(parseFloat(stats.current)) : '--';
+            document.getElementById('stat-week-avg').textContent = stats.weekAvg ? toDisplayWeight(parseFloat(stats.weekAvg)) : '--';
+            document.getElementById('stat-min').textContent = stats.min ? toDisplayWeight(parseFloat(stats.min)) : '--';
+            document.getElementById('stat-max').textContent = stats.max ? toDisplayWeight(parseFloat(stats.max)) : '--';
+
+            const changeEl = document.getElementById('stat-change');
+            if (stats.change !== null) {
+                const changeKg = parseFloat(stats.change);
+                const displayChange = toDisplayWeight(Math.abs(changeKg));
+                if (changeKg > 0) {
+                    changeEl.textContent = `↑ +${displayChange} ${suffix}`;
+                    changeEl.className = 'stat-change up';
+                } else if (changeKg < 0) {
+                    changeEl.textContent = `↓ ${displayChange} ${suffix}`;
+                    changeEl.className = 'stat-change down';
+                } else {
+                    changeEl.textContent = '→ 持平';
+                    changeEl.className = 'stat-change';
+                }
+            } else {
+                changeEl.textContent = '';
+            }
+
+            // 更新BMI
+            if (stats.current) {
+                updateBMIDisplay(parseFloat(stats.current));
+            } else {
+                updateBMIDisplay(null);
+            }
+        }
+
+        function updateTargetProgress() {
+            const target = getTarget();
+            const records = getRecords();
+            
+            if (!target || records.length === 0) {
+                document.getElementById('target-progress').style.display = 'none';
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const current = sorted[0].weight;
+            const diffKg = current - target;
+            const diff = toDisplayWeight(Math.abs(diffKg));
+            const suffix = getUnitSuffix();
+            
+            document.getElementById('target-progress').style.display = 'block';
+            document.getElementById('target-diff').textContent = `${diffKg > 0 ? '+' : ''}${diff} ${suffix}`;
+            
+            // 计算进度（假设范围是目标±20kg）
+            const range = 20;
+            const progress = Math.max(0, Math.min(100, ((current - target + range) / (range * 2)) * 100));
+            document.getElementById('target-bar').style.width = `${progress}%`;
+        }
+
+        // ==================== 导入导出 ====================
+        function exportData() {
+            const records = getRecords();
+            const target = getTarget();
+            const height = getHeight();
+            
+            const data = {
+                version: '1.1',
+                exportDate: new Date().toISOString(),
+                records,
+                target,
+                height
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `体重记录_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('导出成功');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!data.records || !Array.isArray(data.records)) {
+                        throw new Error('无效的数据格式');
+                    }
+
+                    // 验证数据
+                    data.records.forEach(record => {
+                        if (!record.date || typeof record.weight !== 'number') {
+                            throw new Error('数据格式错误');
+                        }
+                    });
+
+                    // 合并数据
+                    const existingRecords = getRecords();
+                    const mergedRecords = [...existingRecords];
+                    
+                    data.records.forEach(newRecord => {
+                        const existingIndex = mergedRecords.findIndex(r => r.date === newRecord.date);
+                        if (existingIndex >= 0) {
+                            mergedRecords[existingIndex] = newRecord;
+                        } else {
+                            mergedRecords.push(newRecord);
+                        }
+                    });
+
+                    mergedRecords.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    saveRecords(mergedRecords);
+
+                    if (data.target) {
+                        saveTargetWeight(data.target);
+                        document.getElementById('target-weight').value = toDisplayWeight(data.target);
+                    }
+
+                    if (data.height) {
+                        saveHeightData(data.height);
+                        document.getElementById('user-height').value = data.height;
+                    }
+
+                    showToast(`导入成功，共${data.records.length}条记录`);
+                    refreshAll();
+                } catch (error) {
+                    showToast('导入失败: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function exportCSV() {
+            const records = getRecords();
+            
+            if (records.length === 0) {
+                showToast('暂无数据可导出');
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const csv = '日期,体重(kg)\n' + sorted.map(r => `${r.date},${r.weight}`).join('\n');
+            
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `体重记录_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('导出成功');
+        }
+
+        function saveTarget() {
+            const inputWeight = parseFloat(document.getElementById('target-weight').value);
+            
+            if (!inputWeight || inputWeight <= 0 || inputWeight > 1000) {
+                showToast('请输入有效的目标体重');
+                return;
+            }
+
+            const target = toKgWeight(inputWeight);
+            saveTargetWeight(target);
+            showToast('目标已保存');
+            updateTargetProgress();
+            refreshAll();
+        }
+
+        function saveHeight() {
+            const height = parseFloat(document.getElementById('user-height').value);
+            
+            if (!height || height <= 0 || height > 300) {
+                showToast('请输入有效的身高');
+                return;
+            }
+
+            saveHeightData(height);
+            showToast('身高已保存');
+            refreshAll();
+        }
+
+        // ==================== 工具函数 ====================
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            return `${date.getFullYear()}/${(date.getMonth()+1).toString().padStart(2,'0')}/${date.getDate().toString().padStart(2,'0')} ${weekdays[date.getDay()]}`;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function refreshAll() {
+            const records = getRecords();
+            const stats = calculateStats(records);
+            const weeklyStats = calculateWeeklyStats(records);
+
+            updateStatsDisplay(stats);
+            renderChart(records);
+            renderHistory(records);
+            renderWeekStats(weeklyStats);
+            updateTargetProgress();
+        }
+
+        // ==================== Tab导航 ====================
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tab = this.dataset.tab;
+                
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`tab-${tab}`).classList.add('active');
+            });
+        });
+
+        // ==================== 初始化 ====================
+        function init() {
+            // 设置默认日期为今天
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-date').value = today;
+
+            // 加载单位设置
+            setUnit(currentUnit);
+
+            // 加载目标体重
+            const target = getTarget();
+            if (target) {
+                document.getElementById('target-weight').value = toDisplayWeight(target);
+            }
+
+            // 加载身高
+            const height = getHeight();
+            if (height) {
+                document.getElementById('user-height').value = height;
+            }
+
+            // 刷新所有数据
+            refreshAll();
+
+            // 注册Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(() => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed:', err));
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
